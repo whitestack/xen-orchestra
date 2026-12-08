@@ -140,7 +140,7 @@
               <FormInput
                 v-model="xoaDownloadPass"
                 type="password"
-                :placeholder="t('password')" 
+                :placeholder="t('password')"
                 :disabled="!enableDownloadAuth"
                 :required="enableDownloadAuth"
               />
@@ -148,7 +148,7 @@
           </div>
         </FormSection>
 
-        <!--FormSection :label="t('xoa-admin-account')">
+        <FormSection :label="t('xoa-admin-account')">
           <div class="row">
             <VtsInputWrapper
               :label="t('admin-login')"
@@ -171,7 +171,7 @@
               <FormInput v-model="xoaPwdConfirm" type="password" required :placeholder="t('password')" />
             </VtsInputWrapper>
           </div>
-        </FormSection-->
+        </FormSection>
 
         <FormSection :label="t('xoa-ssh-account')">
           <div class="row">
