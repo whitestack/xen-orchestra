@@ -71,7 +71,6 @@
             </VtsInputWrapper>
             <VtsInputWrapper
               :label="t('deploy-xoa-custom-ntp-servers')"
-              learn-more-url="https://whitestack.com/nephora-virtualization/nca#ntp-server"
             >
               <FormInput v-model="ntp" placeholder="xxx.xxx.xxx.xxx" />
             </VtsInputWrapper>
@@ -91,13 +90,11 @@
           <div class="row">
             <VtsInputWrapper
               :label="t('xoa-ip')"
-              learn-more-url="https://whitestack.com/nephora-virtualization/nca#network-configuration"
             >
               <FormInput v-model="ip" :disabled="!requireIpConf" placeholder="xxx.xxx.xxx.xxx" />
             </VtsInputWrapper>
             <VtsInputWrapper
               :label="t('netmask')"
-              learn-more-url="https://whitestack.com/nephora-virtualization/nca#network-configuration"
             >
               <FormInput v-model="netmask" :disabled="!requireIpConf" placeholder="255.255.255.0" />
             </VtsInputWrapper>
@@ -105,13 +102,11 @@
           <div class="row">
             <VtsInputWrapper
               :label="t('dns')"
-              learn-more-url="https://whitestack.com/nephora-virtualization/nca#network-configuration"
             >
               <FormInput v-model="dns" :disabled="!requireIpConf" placeholder="8.8.8.8" />
             </VtsInputWrapper>
             <VtsInputWrapper
               :label="t('gateway')"
-              learn-more-url="https://whitestack.com/nephora-virtualization/nca#network-configuration"
             >
               <FormInput v-model="gateway" :disabled="!requireIpConf" placeholder="xxx.xxx.xxx.xxx" />
             </VtsInputWrapper>
@@ -124,7 +119,7 @@
           </div>
           <div class="row">
             <VtsInputWrapper :label="t('xoa-download-url')">
-              <FormInput v-model="xoaDownloadUrl" required placeholder="http://download-nca.whitestack.com" />
+              <FormInput v-model="xoaDownloadUrl" required placeholder="https://download-nca.whitestack.com" />
             </VtsInputWrapper>
           </div>
           <div class="row">
@@ -152,7 +147,6 @@
           <div class="row">
             <VtsInputWrapper
               :label="t('admin-login')"
-              learn-more-url="https://docs.xen-orchestra.com/xoa#default-xo-account"
             >
               <FormInput v-model="xoaUser" required placeholder="email@example.com" />
             </VtsInputWrapper>
@@ -160,13 +154,11 @@
           <div class="row">
             <VtsInputWrapper
               :label="t('admin-password')"
-              learn-more-url="https://docs.xen-orchestra.com/xoa#default-xo-account"
             >
               <FormInput v-model="xoaPwd" type="password" required :placeholder="t('password')" />
             </VtsInputWrapper>
             <VtsInputWrapper
               :label="t('admin-password-confirm')"
-              learn-more-url="https://docs.xen-orchestra.com/xoa#default-xo-account"
             >
               <FormInput v-model="xoaPwdConfirm" type="password" required :placeholder="t('password')" />
             </VtsInputWrapper>
@@ -364,7 +356,6 @@ async function deploy() {
     return
   }
 
-  /*
   if (xoaUser.value === '' || xoaPwd.value === '') {
     // Should not happen
     console.error('Missing NCA credentials')
@@ -376,7 +367,6 @@ async function deploy() {
     invalidField(t('xoa-password-confirm-different'))
     return
   }
-  */
 
   if (enableSshAccount.value && sshPwd.value === '') {
     // Should not happen
@@ -405,14 +395,32 @@ async function deploy() {
   try {
     status.value = t('deploy-xoa-status.importing')
 
-    vmRef.value = (
-      (await xapi.call('VM.import', [
-        downloadUrl,
-        selectedSr.value.$ref,
-        false, // full_restore
-        false, // force
-      ])) as string[]
-    )[0]
+    const [poolRef] = (await xapi.call('pool.get_all', [])) as string[]
+    const hostRef = (await xapi.call('pool.get_master', [poolRef])) as string
+
+    vmRef.value = downloadUrl.toLowerCase().startsWith('https://')
+      ? ((await xapi.call('VM.get_by_uuid', [
+          (
+            (await xapi.call('host.call_plugin', [
+              hostRef,
+              'whitestack',
+              'https_import',
+              {
+                url: downloadUrl,
+                sr_uuid: selectedSr.value.uuid,
+                force: 'false',
+              },
+            ])) as string
+          ).trim(),
+        ])) as string)
+      : (
+          (await xapi.call('VM.import', [
+            downloadUrl,
+            selectedSr.value.$ref,
+            false, // full_restore
+            false, // force
+          ])) as string[]
+        )[0]
 
     status.value = t('deploy-xoa-status.configuring')
 
